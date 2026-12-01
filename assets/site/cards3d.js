@@ -603,6 +603,77 @@ function swap() {
 }
 
 
+/* Section 7, Kai Business (Business accounts, Payments, Treasury): one chunky glass object each, close to its
+   pictogram, in the same frosted glass and calm motion. */
+// Business accounts · a business account with room for many currencies: a chunky glass briefcase with a handle and a
+// clasp; it opens a little and two coins rise out of it, then it closes again
+function briefcase() {
+  const s = makeStage();
+  frameCam(s, 8.6, 2.0, 1.55);
+  const g = new THREE.Group(); s.scene.add(g);
+  inScene(new RoundedBoxGeometry(2.8, 1.75, 0.95, 6, 0.22), s, g);
+  const band = inScene(new RoundedBoxGeometry(2.9, 0.2, 1.02, 4, 0.08), s, g); band.position.y = 0.12;
+  const clasp = inScene(new RoundedBoxGeometry(0.46, 0.4, 1.1, 4, 0.1), s, g); clasp.position.y = 0.12;
+  const handle = inScene(new THREE.TorusGeometry(0.42, 0.11, 24, 60, Math.PI), s, g); handle.position.y = 0.87;
+  const coins = [0, 1].map(() => coin(s.scene)); coins.forEach(c => { s.scene.remove(c); g.add(c); c.scale.setScalar(0.62); });
+  s.update = t => {
+    drift(s, t);
+    g.position.y = 1.15 + Math.sin(t * 0.6) * 0.04; g.rotation.set(0.04, -0.35 + Math.sin(t * 0.3) * 0.08, 0);
+    coins.forEach((c, i) => {
+      const P = 4.2, l = ((t + i * 2.1) % P) / P, up = Math.sin(Math.min(1, l / 0.75) * Math.PI);
+      c.position.set(-0.7 + i * 1.4, 0.95 + up * (1.0 + i * 0.2), 0.1);
+      wobble(c, t, { tilt: 0.25 + up * 0.5, rate: 0.5 - i * 0.2, seed: i * 2.3 });
+    });
+  };
+  return s;
+}
+
+// Payments · money going out: a thick glass ring, open on one side, with a chunky arrow shooting out of its middle
+// through the gap; the arrow eases out and back again
+function outgoing() {
+  const s = makeStage();
+  frameCam(s, 8.4, 2.0, 1.55);
+  const g = new THREE.Group(); s.scene.add(g);
+  const pts = []; for (let i = 0; i <= 64; i++) { const a = 0.55 + i / 64 * (Math.PI * 2 - 1.25); pts.push(new THREE.Vector3(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0)); }
+  inScene(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.2, 28, false), s, g);
+  [pts[0], pts[pts.length - 1]].forEach(p => { const cap = inScene(new THREE.SphereGeometry(0.2, 28, 18), s, g); cap.position.copy(p); });
+  const arrow = new THREE.Group(); g.add(arrow); arrow.rotation.z = Math.PI / 4;
+  const a = inScene(arrowGeo(2.3, 0.4, 1.0, 0.75, 0.36), s, arrow);
+  s.update = t => {
+    drift(s, t);
+    g.position.y = 1.55 + Math.sin(t * 0.6) * 0.04; g.rotation.set(-0.1, -0.3 + Math.sin(t * 0.3) * 0.08, 0);
+    const out = easeIO(0.5 + 0.5 * Math.sin(t * 0.8));
+    a.position.x = 0.55 + out * 0.6;                                   // slides out along its own direction
+  };
+  return s;
+}
+
+// Treasury · reserves that grow: a stack of coins and, rising behind it, a chunky line in two steps up to an arrow
+function treasury() {
+  const s = makeStage();
+  frameCam(s, 8.6, 2.0, 1.5);
+  const g = new THREE.Group(); s.scene.add(g);
+  const stack = [0, 1, 2, 3].map(() => coin(s.scene)); stack.forEach(c => { s.scene.remove(c); g.add(c); c.scale.set(1.35, 1.2, 1.35); });
+  const P3 = [[-0.15, 0.75], [0.75, 1.65], [1.35, 1.25], [2.35, 2.55]].map(([x, y]) => new THREE.Vector3(x, y, -0.3));   // rising beside the stack
+  const line = new THREE.Group(); g.add(line);
+  for (let i = 0; i < P3.length - 1; i++) {                            // straight chunky segments with round joints
+    const A = P3[i], B = P3[i + 1], d = B.clone().sub(A), len = d.length();
+    const seg = inScene(new THREE.CylinderGeometry(0.16, 0.16, len, 28), s, line);
+    seg.position.copy(A).add(B).multiplyScalar(0.5); seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    if (i) { const j = inScene(new THREE.SphereGeometry(0.16, 28, 18), s, line); j.position.copy(A); }
+  }
+  const tip = P3[P3.length - 1], dir = tip.clone().sub(P3[P3.length - 2]).normalize();
+  const head = inScene(new THREE.ConeGeometry(0.42, 0.7, 36), s, line); head.position.copy(tip).addScaledVector(dir, 0.2); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  s.update = t => {
+    drift(s, t);
+    g.position.y = 0.05; g.rotation.y = -0.3 + Math.sin(t * 0.3) * 0.08;
+    stack.forEach((c, i) => { settled(c, i, -0.95); c.position.y = T * 1.2 / 2 + i * (T * 1.2 + GAP) + lift(i, t, { amp: 0.1 }); });
+    line.position.y = Math.sin(t * 0.7) * 0.08;
+  };
+  return s;
+}
+
+
 /* Extra card scenes for the Business overview's "Three clear next steps" (added by src/build.py, not on the homepage):
    same frosted glass, light and calm motion as the coin scenes. */
 // glass solid from a flat outline: extruded, with a soft rounded edge
@@ -695,11 +766,11 @@ function talk() {
 }
 
 buildEnv(P);
-const makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, verify, tiers, talk };
+const makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, briefcase, outgoing, treasury, verify, tiers, talk };
 // every card its own scene, no repeats (8 scenes); cards without an entry keep their own hover background
 const MAP = {"Accounts":"pass","Wallets":"fold","Stocks & ETFs":"bundle","Card":"flip","Crypto Trading":"candles","Move":"swap",
   "Crypto":"orbit","Stocks":"bars","Cards":"cards","Kai AI":"twist","Move Money":"flow",
-  "Business accounts":"growth","Payments":"twist","Treasury":"rise"};
+  "Business accounts":"briefcase","Payments":"outgoing","Treasury":"treasury"};
 const made = {};
 const stageFor = k => made[k] || (made[k] = (st => { const f = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: P.bgBase })); f.rotation.x = -Math.PI / 2; f.position.y = -0.004; st.scene.add(f); st.bgParts = [f]; st.scene.traverse(o => { if (o.geometry === cycGeo) st.bgParts.push(o); }); return st; })(makers[k]()));
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -729,7 +800,7 @@ function boxPx(cam, box, W, H) {
 }
 // the six product cards: one size for all; the numbers even out what the eye reads (a pie turning or coins popping out
 // make the measured box bigger than the object itself)
-const SAME_SIZE = { pass: 1.16, fold: 0.94, bundle: 1.2, flip: 1, candles: 1, swap: 1 };
+const SAME_SIZE = { pass: 1.16, fold: 0.94, bundle: 1.2, flip: 1, candles: 1, swap: 1, briefcase: 1, outgoing: 1, treasury: 1 };
 function gridFrame(c, W, H) {
   const cam = st.camera, L = new THREE.Vector3(0, st.look, 0), id = W + "x" + H + c.__key;
   const place = k => { cam.position.copy(_base).sub(L).multiplyScalar(k).add(L); cam.lookAt(L); cam.clearViewOffset(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };

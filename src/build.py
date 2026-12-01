@@ -46,8 +46,8 @@ def write_cards3d():
     mod = HOME[start:HOME.index("</script>", start)]
     extra = open(os.path.join(ROOT, "src/cards3d_extra.js"), encoding="utf-8").read()
     for old, new in [('"#grid,.bizsec"', '"#grid,.bizsec,.cards,.tiles"'),
-                     ('buildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap };',
-                      extra + '\nbuildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, verify, tiers, talk };'),
+                     ('buildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, briefcase, outgoing, treasury };',
+                      extra + '\nbuildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, briefcase, outgoing, treasury, verify, tiers, talk };'),
                      ('c.querySelector(".nm,.bt")', 'c.querySelector(".nm,.bt,h3")'),
                      ('document.querySelectorAll(".pc,.gpc,.bc").forEach(c => {\n  const key = MAP[',
                       'document.querySelectorAll(".pc,.gpc,.bc,[data-scene]").forEach(c => {\n  const key = c.dataset.scene || MAP[')]:
@@ -557,8 +557,8 @@ CARDBG = '<div class="cardbg" aria-hidden="true"></div>'
 # Homepage card icons (read from index.html): product icons (#grid .pc) and Business icons (.bizsec .bc).
 from home_icons import HOME_PRODUCT_ICONS
 HOME_ICONS = dict(HOME_PRODUCT_ICONS)       # product icons as other pages have always shown them (see src/home_icons.py)
-HOME_ICONS.update({m.group(2): m.group(1) for m in re.finditer(
-    r'<div class="bc">\s*(<svg class="p6i".*?</svg>)<div class="bt"><b>([^<]+)</b>', HOME, re.S)})
+from home_icons import HOME_BUSINESS_ICONS
+HOME_ICONS.update(HOME_BUSINESS_ICONS)       # business icons as other pages have always shown them
 # generated titles that are the same thing as a homepage card
 ICON_FOR = {"Accounts": "Accounts", "Accounts with IBAN": "Accounts", "Cards": "Cards", "Crypto & Stablecoins": "Crypto",
             "Crypto and stablecoins": "Crypto", "Invest & Trade": "Stocks", "Stocks": "Stocks", "US-listed stocks": "Stocks",
