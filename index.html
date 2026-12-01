@@ -2448,19 +2448,29 @@ const arrowGeo = (len = 2.2, shaft = 0.36, head = 0.95, headLen = 0.7, depth = 0
   sh.moveTo(x0, -shaft / 2); sh.lineTo(xh, -shaft / 2); sh.lineTo(xh, -head / 2); sh.lineTo(len / 2, 0); sh.lineTo(xh, head / 2); sh.lineTo(xh, shaft / 2); sh.lineTo(x0, shaft / 2); sh.lineTo(x0, -shaft / 2);
   return flatGlass(sh, depth, 0.07); };
 
-// Accounts · an account card with money going in and out: a thick glass card stands, and two chunky arrows in
-// front of it slide past each other, one in and one out, again and again
+// Accounts · an account card with money going in and out: a thick glass card stands; two chunky curved arrows
+// circle round it, one over the top and one under the bottom, chasing each other round, in and out
+const curvedArrow = (s, parent, r, tube, arc) => {
+  const g = new THREE.Group(); parent.add(g);
+  const pts = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * arc; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+  inScene(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, tube, 24, false), s, g);   // the bent shaft
+  const head = inScene(new THREE.ConeGeometry(tube * 2.5, tube * 4.2, 36), s, g);
+  head.position.set(Math.cos(arc) * r, Math.sin(arc) * r, 0); head.rotation.z = arc;   // the cone points along the arc
+  const cap = inScene(new THREE.SphereGeometry(tube, 28, 18), s, g); cap.position.set(r, 0, 0);
+  return g;
+};
 function pass() {
   const s = makeStage();
-  frameCam(s, 8.4, 1.9, 1.5);
+  frameCam(s, 8.6, 2.2, 2.0);
   const g = new THREE.Group(); s.scene.add(g);
-  const card = inScene(flatGlass(cardShape(2.7, 1.9, 0.26), 0.34, 0.08), s, g);
-  const aOut = inScene(arrowGeo(2.0), s, g), aIn = inScene(arrowGeo(2.0), s, g); aIn.rotation.z = Math.PI;
+  inScene(flatGlass(cardShape(1.9, 1.28, 0.2), 0.3, 0.07), s, g);
+  const ring = new THREE.Group(); g.add(ring);
+  const A = curvedArrow(s, ring, 1.38, 0.15, 2.3), B = curvedArrow(s, ring, 1.38, 0.15, 2.3); B.rotation.z = Math.PI;
   s.update = t => {
     drift(s, t);
-    g.position.y = 1.5 + Math.sin(t * 0.6) * 0.05; g.rotation.set(-0.08, -0.3 + Math.sin(t * 0.3) * 0.08, 0.03);
-    const k = Math.sin(t * 0.9) * 0.28;
-    aOut.position.set(0.28 + k, 0.34, 0.42); aIn.position.set(-0.28 - k, -0.34, 0.42);
+    g.position.y = 2.0 + Math.sin(t * 0.6) * 0.05; g.rotation.set(-0.1, -0.35 + Math.sin(t * 0.3) * 0.08, 0.02);   // high enough that the arrows stay above the floor
+    ring.rotation.z = t * 0.55;                                      // the arrows chase each other round the card
+    ring.position.z = 0.05;
   };
   return s;
 }
