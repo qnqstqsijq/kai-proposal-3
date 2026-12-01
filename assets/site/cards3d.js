@@ -482,29 +482,45 @@ const arrowGeo = (len = 2.2, shaft = 0.36, head = 0.95, headLen = 0.7, depth = 0
   sh.moveTo(x0, -shaft / 2); sh.lineTo(xh, -shaft / 2); sh.lineTo(xh, -head / 2); sh.lineTo(len / 2, 0); sh.lineTo(xh, head / 2); sh.lineTo(xh, shaft / 2); sh.lineTo(x0, shaft / 2); sh.lineTo(x0, -shaft / 2);
   return flatGlass(sh, depth, 0.07); };
 
-// Accounts · an account card with money going in and out: a thick glass card stands; two chunky curved arrows
-// circle round it, one over the top and one under the bottom, chasing each other round, in and out
+// Accounts · an account card with money going in and out: a thick glass card with two arrows in front of it, drawn
+// like the pictograms' arrows, one going out and one coming in, sliding past the card's edges
+// arrows drawn like the pictograms: a round glass line, and an open chevron head whose tip is rounded off
+const chevron = (s, parent, size, tube) => {                     // head pointing along +x, its tip at the origin
+  const g = new THREE.Group(); parent.add(g);
+  const a = new THREE.Vector3(-size, size, 0), b = new THREE.Vector3(-size, -size, 0), k = 0.32;
+  const p1 = a.clone().multiplyScalar(k), p2 = b.clone().multiplyScalar(k);
+  const path = new THREE.CurvePath();
+  path.add(new THREE.LineCurve3(a, p1)); path.add(new THREE.QuadraticBezierCurve3(p1, new THREE.Vector3(0, 0, 0), p2)); path.add(new THREE.LineCurve3(p2, b));
+  inScene(new THREE.TubeGeometry(path, 90, tube, 24, false), s, g);
+  [a, b].forEach(p => { const c = inScene(new THREE.SphereGeometry(tube, 24, 16), s, g); c.position.copy(p); });
+  return g;
+};
+const lineArrow = (s, parent, len, tube = 0.17, head = 0.62) => {   // straight arrow along +x, centred on its length
+  const g = new THREE.Group(); parent.add(g);
+  const shaft = inScene(new THREE.CylinderGeometry(tube, tube, len - tube * 1.2, 28), s, g); shaft.rotation.z = Math.PI / 2; shaft.position.x = -tube * 0.6;
+  const cap = inScene(new THREE.SphereGeometry(tube, 24, 16), s, g); cap.position.x = -len / 2;
+  const hd = chevron(s, g, head, tube); hd.position.x = len / 2;
+  return g;
+};
 const curvedArrow = (s, parent, r, tube, arc) => {
   const g = new THREE.Group(); parent.add(g);
   const pts = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * arc; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
-  inScene(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, tube, 24, false), s, g);   // the bent shaft
-  const head = inScene(new THREE.ConeGeometry(tube * 2.5, tube * 4.2, 36), s, g);
-  head.position.set(Math.cos(arc) * r, Math.sin(arc) * r, 0); head.rotation.z = arc;   // the cone points along the arc
+  inScene(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, tube, 24, false), s, g);   // the bent line
+  const hd = chevron(s, g, 0.6, tube); hd.position.set(Math.cos(arc) * r, Math.sin(arc) * r, 0); hd.rotation.z = arc + Math.PI / 2;   // the head follows the curve
   const cap = inScene(new THREE.SphereGeometry(tube, 28, 18), s, g); cap.position.set(r, 0, 0);
   return g;
 };
 function pass() {
   const s = makeStage();
-  frameCam(s, 8.6, 2.2, 2.0);
+  frameCam(s, 8.4, 1.9, 1.5);
   const g = new THREE.Group(); s.scene.add(g);
-  inScene(flatGlass(cardShape(1.9, 1.28, 0.2), 0.3, 0.07), s, g);
-  const ring = new THREE.Group(); g.add(ring);
-  const A = curvedArrow(s, ring, 1.38, 0.15, 2.3), B = curvedArrow(s, ring, 1.38, 0.15, 2.3); B.rotation.z = Math.PI;
+  inScene(flatGlass(cardShape(2.5, 1.7, 0.24), 0.32, 0.08), s, g);
+  const out = lineArrow(s, g, 2.6, 0.17, 0.52), inn = lineArrow(s, g, 2.6, 0.17, 0.52); inn.rotation.z = Math.PI;   // same arrows as Move
   s.update = t => {
     drift(s, t);
-    g.position.y = 2.0 + Math.sin(t * 0.6) * 0.05; g.rotation.set(-0.1, -0.35 + Math.sin(t * 0.3) * 0.08, 0.02);   // high enough that the arrows stay above the floor
-    ring.rotation.z = t * 0.55;                                      // the arrows chase each other round the card
-    ring.position.z = 0.05;
+    g.position.y = 1.5 + Math.sin(t * 0.6) * 0.05; g.rotation.set(-0.08, -0.3 + Math.sin(t * 0.3) * 0.08, 0.03);
+    const k = Math.sin(t * 0.9) * 0.25;                               // one slides out, the other in, past the card's edges
+    out.position.set(0.45 + k, 0.36, 0.5); inn.position.set(-0.45 - k, -0.36, 0.5);
   };
   return s;
 }
@@ -515,16 +531,17 @@ function fold() {
   const s = makeStage();
   frameCam(s, 8.6, 2.1, 1.45);
   const g = new THREE.Group(); s.scene.add(g);
-  const body = inScene(new RoundedBoxGeometry(2.6, 1.6, 1.0, 6, 0.24), s, g);
-  const band = inScene(new RoundedBoxGeometry(2.72, 0.32, 1.1, 4, 0.1), s, g); band.position.y = 0.32;
-  const flap = inScene(new RoundedBoxGeometry(2.5, 0.12, 0.95, 4, 0.05), s, g); flap.position.set(0, 0.86, -0.05); flap.rotation.x = -0.12;
-  const balls = [0, 1].map(() => inScene(new THREE.SphereGeometry(0.34, 48, 32), s, g));
+  inScene(new RoundedBoxGeometry(2.7, 1.75, 0.85, 6, 0.22), s, g);                       // the wallet
+  const tab = inScene(new RoundedBoxGeometry(0.7, 0.62, 1.0, 5, 0.2), s, g); tab.position.set(1.12, -0.02, 0.05);   // the pocket tab on its side
+  const back = inScene(new RoundedBoxGeometry(2.3, 0.14, 0.7, 4, 0.06), s, g); back.position.set(-0.15, 1.02, -0.12); back.rotation.z = 0.2;   // the slanted flap behind, as in the pictogram
+  const coins = [0, 1].map(() => coin(s.scene)); coins.forEach(c => { s.scene.remove(c); g.add(c); c.scale.setScalar(0.72); });
   s.update = t => {
     drift(s, t);
-    g.position.y = 0.95 + Math.sin(t * 0.6) * 0.04; g.rotation.set(0.05, -0.35 + Math.sin(t * 0.3) * 0.08, 0);
-    balls.forEach((b, i) => {
-      const P = 3.2, l = ((t + i * 1.6) % P) / P, up = Math.sin(Math.min(1, l / 0.7) * Math.PI);   // pops up and drops back in
-      b.position.set(-0.35 + i * 0.75, 0.62 + up * (1.05 + i * 0.3), 0);
+    g.position.y = 1.0 + Math.sin(t * 0.6) * 0.04; g.rotation.set(0.05, -0.35 + Math.sin(t * 0.3) * 0.08, 0);
+    coins.forEach((c, i) => {
+      const P = 3.6, l = ((t + i * 1.8) % P) / P, up = Math.sin(Math.min(1, l / 0.7) * Math.PI);   // a coin pops up and drops back in
+      c.position.set(-0.6 + i * 0.85, 0.75 + up * (1.05 + i * 0.25), -0.05);
+      wobble(c, t, { tilt: 0.3 + up * 0.6, rate: 0.5 - i * 0.2, seed: i * 2.4 });
     });
   };
   return s;
@@ -592,12 +609,12 @@ function swap() {
   const s = makeStage();
   frameCam(s, 8.2, 1.9, 1.5);
   const g = new THREE.Group(); s.scene.add(g);
-  const a = inScene(arrowGeo(2.5, 0.42, 1.05, 0.8, 0.36), s, g), b = inScene(arrowGeo(2.5, 0.42, 1.05, 0.8, 0.36), s, g); a.rotation.z = Math.PI;
+  const a = lineArrow(s, g, 2.9, 0.19, 0.6), b = lineArrow(s, g, 2.9, 0.19, 0.6); a.rotation.z = Math.PI;
   s.update = t => {
     drift(s, t);
     const k = easeIO(0.5 + 0.5 * Math.sin(t * 0.7)) * 0.6 - 0.3;
     g.position.y = 1.5 + Math.sin(t * 0.6) * 0.04; g.rotation.set(-0.1, -0.3 + Math.sin(t * 0.3) * 0.08, 0);
-    a.position.set(-k, 0.55, 0); b.position.set(k, -0.55, 0.05);
+    b.position.set(k, 0.55, 0); a.position.set(-k, -0.55, 0.05);       // top one points right, bottom one left, like the pictogram
   };
   return s;
 }
