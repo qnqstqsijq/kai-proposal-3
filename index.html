@@ -2601,6 +2601,9 @@ function boxPx(cam, box, W, H) {
   }
   return { x0, x1, y0, y1 };
 }
+// the six product cards: one size for all; the numbers even out what the eye reads (a pie turning or coins popping out
+// make the measured box bigger than the object itself)
+const SAME_SIZE = { pass: 1.16, fold: 0.94, bundle: 1.2, flip: 1, candles: 1, swap: 1 };
 function gridFrame(c, W, H) {
   const cam = st.camera, L = new THREE.Vector3(0, st.look, 0), id = W + "x" + H + c.__key;
   const place = k => { cam.position.copy(_base).sub(L).multiplyScalar(k).add(L); cam.lookAt(L); cam.clearViewOffset(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
@@ -2611,7 +2614,9 @@ function gridFrame(c, W, H) {
   if (!c.__fit || c.__fit.id !== id) {
     const box = sceneBox(st); st.update(time); _base.copy(cam.position);
     let k = 1;
-    for (let i = 0; i < 8; i++) { place(k); const b = boxPx(cam, box, W, H), r = Math.max((b.x1 - b.x0) / rw, (b.y1 - b.y0) / rh); if (Math.abs(r - 1) < 0.01) break; k *= r; }
+    // the six product cards: every object at the same size (its longer side), a little larger than the open area
+    const same = c.__key in SAME_SIZE, S = Math.min(W * 0.86, rh * 1.18) * (SAME_SIZE[c.__key] || 1);
+    for (let i = 0; i < 8; i++) { place(k); const b = boxPx(cam, box, W, H), r = same ? Math.max(b.x1 - b.x0, b.y1 - b.y0) / S : Math.max((b.x1 - b.x0) / rw, (b.y1 - b.y0) / rh); if (Math.abs(r - 1) < 0.01) break; k *= r; }
     c.__fit = { id, k };
   }
   _base.copy(cam.position); place(c.__fit.k);
