@@ -467,6 +467,141 @@ function rise() {
 }
 
 
+/* The six product cards (Accounts, Wallets, Stocks & ETFs, Card, Crypto Trading, Move): one abstract scene each,
+   in the same frosted glass, light and calm motion as the coin scenes above. */
+const easeIO = x => { x = Math.min(1, Math.max(0, x)); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const cardShape = (w, h, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
+const flatGlass = (sh, depth, bevel) => { const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 18 });
+  g.translate(0, 0, -depth / 2); g.computeVertexNormals(); return g; };
+const inScene = (geo, s, parent) => { const m = glassMesh(geo, s.scene); if (parent) { s.scene.remove(m); parent.add(m); } return m; };
+
+// Accounts · receive, hold and send: a glass ring stands upright; coins come in from the left, pass through it,
+// turn over and go out to the right, then loop back round behind it, one after another
+function pass() {
+  const s = makeStage();
+  frameCam(s, 8.6, 2.0, 1.55);
+  const ring = inScene(new THREE.TorusGeometry(0.95, 0.17, 48, 140), s); ring.rotation.y = Math.PI / 2;
+  const N = 4, coins = []; for (let i = 0; i < N; i++) coins.push(coin(s.scene));
+  s.update = t => {
+    drift(s, t);
+    const y0 = 1.55 + Math.sin(t * 0.6) * 0.04;
+    ring.position.set(0, y0, 0); ring.rotation.z = Math.sin(t * 0.4) * 0.05;
+    coins.forEach((c, i) => {
+      const u = ((t * 0.09 + i / N) % 1 + 1) % 1, a = u * Math.PI * 2;                 // a loop: front through the ring, back round behind it
+      c.position.set(-Math.cos(a) * 2.1, y0 + Math.sin(a * 2) * 0.12, Math.sin(a) * 0.9);
+      c.scale.setScalar(0.7);
+      const through = Math.max(0, 1 - Math.abs(Math.cos(a)) * 1.6) * (Math.sin(a) > 0 ? 1 : 0);   // flips as it passes through
+      c.rotation.set(Math.PI / 2 + through * Math.PI, 0.2 + Math.sin(t * 0.5 + i) * 0.1, 0);
+    });
+  };
+  return s;
+}
+
+// Wallets · held safely, moved freely: two glass slabs hinged like a wallet open and close; while open,
+// three coins rise out of it, turn, and settle back in before it closes
+function fold() {
+  const s = makeStage();
+  frameCam(s, 8.4, 2.1, 1.35);
+  const slab = new RoundedBoxGeometry(2.6, 0.16, 1.7, 4, 0.06);
+  const base = inScene(slab, s), lidPivot = new THREE.Group(); s.scene.add(lidPivot);
+  const lid = inScene(slab, s, lidPivot); lid.position.set(0, 0.08, -0.85);
+  const coins = [0, 1, 2].map(() => coin(s.scene));
+  s.update = t => {
+    drift(s, t);
+    const P = 7, l = t % P, open = easeIO(l / 1.4) * (1 - easeIO((l - 5.4) / 1.4));
+    const y0 = 0.55 + Math.sin(t * 0.6) * 0.03;
+    base.position.set(0, y0, 0);
+    lidPivot.position.set(0, y0 + 0.08, 0.85); lidPivot.rotation.x = -open * 1.15;
+    coins.forEach((c, i) => {
+      const up = easeIO((l - 1.0 - i * 0.35) / 1.4) * (1 - easeIO((l - 4.2 + i * 0.25) / 1.2));
+      c.scale.setScalar(0.62);
+      c.position.set((i - 1) * 0.72, y0 + 0.2 + up * (1.1 + i * 0.25), 0.05 + rnd(i, 7) * 0.2);
+      wobble(c, t, { tilt: 0.1 + up * 0.5, rate: 0.4 - i * 0.12, seed: i * 2.1 });
+    });
+  };
+  return s;
+}
+
+// Stocks & ETFs · many holdings in one basket: glass spheres of different sizes gathered inside a glass hoop;
+// the bundle turns slowly and breathes, loosening and gathering again
+function bundle() {
+  const s = makeStage();
+  frameCam(s, 8.2, 2.3, 1.2);
+  const hoop = inScene(new THREE.TorusGeometry(1.55, 0.1, 40, 160), s); hoop.rotation.x = Math.PI / 2;
+  const grp = new THREE.Group(); s.scene.add(grp);
+  const B = [[0, 0, 0, 0.55], [0.82, 0.12, 0.3, 0.38], [-0.78, 0.08, 0.38, 0.42], [0.35, 0.2, -0.78, 0.36], [-0.42, 0.1, -0.72, 0.32], [0.72, 0.6, -0.35, 0.26], [-0.6, 0.62, 0.05, 0.28], [0.12, 0.85, 0.45, 0.24]];
+  const balls = B.map(([x, y, z, r], i) => { const m = inScene(new THREE.SphereGeometry(r, 48, 32), s, grp); return { m, x, y, z, r, i }; });
+  s.update = t => {
+    drift(s, t);
+    const breathe = 1 + 0.12 * (0.5 - 0.5 * Math.cos(t * 0.55));
+    hoop.position.y = 0.45 + Math.sin(t * 0.6) * 0.03; hoop.rotation.z = Math.sin(t * 0.3) * 0.06;
+    grp.position.y = 0.45; grp.rotation.y = t * 0.2;
+    balls.forEach(b => b.m.position.set(b.x * breathe, b.r + b.y * breathe + Math.sin(t * 0.9 + b.i) * 0.05, b.z * breathe));
+  };
+  return s;
+}
+
+// Card · one card, spent anywhere: a single glass card stands and slowly turns, while a thin glass ring orbits
+// round it on a tilted path
+function flip() {
+  const s = makeStage();
+  s.cardShadows = true;
+  frameCam(s, 8.0, 1.9, 1.6);
+  const CW = 2.4, CH = CW * 53.98 / 85.6;
+  const card = inScene(flatGlass(cardShape(CW, CH, CW * 3.18 / 85.6), 0.04, 0.012), s);
+  const orbitG = new THREE.Group(); s.scene.add(orbitG); orbitG.rotation.set(1.2, 0, 0.35);
+  const ring = inScene(new THREE.TorusGeometry(0.32, 0.08, 32, 90), s, orbitG);
+  s.update = t => {
+    drift(s, t);
+    const y0 = 1.6 + Math.sin(t * 0.6) * 0.05;
+    card.position.set(0, y0, 0); card.rotation.set(-0.12, Math.sin(t * 0.35) * 0.9, 0.05 + Math.sin(t * 0.27) * 0.04);
+    orbitG.position.set(0, y0, 0);
+    const a = t * 0.55; ring.position.set(Math.cos(a) * 1.85, Math.sin(a) * 1.85, 0); ring.rotation.set(a, a * 0.7, 0);
+  };
+  return s;
+}
+
+// Crypto Trading · a live market: five glass candles, each a body with a thin wick, rise and fall in turn
+function candles() {
+  const s = makeStage();
+  frameCam(s, 8.4, 2.0, 1.45);
+  const body = new RoundedBoxGeometry(0.46, 1, 0.46, 4, 0.06), wick = new THREE.CylinderGeometry(0.045, 0.045, 1, 16);
+  const C = [0, 1, 2, 3, 4].map(i => ({ b: inScene(body, s), w: inScene(wick, s), x: (i - 2) * 0.78, i }));
+  s.update = t => {
+    drift(s, t);
+    C.forEach(c => {
+      const ph = t * 0.55 - c.i * 0.7;
+      const mid = 1.35 + Math.sin(ph) * 0.45 + c.i * 0.08, len = 0.75 + 0.45 * (0.5 + 0.5 * Math.sin(ph * 1.7 + c.i));
+      const wl = len + 0.55 + 0.25 * Math.sin(ph * 1.3);
+      c.b.scale.y = len; c.b.position.set(c.x, mid, 0);
+      c.w.scale.y = wl; c.w.position.set(c.x, mid, 0);
+    });
+  };
+  s.scene.rotation.y = -0.25;
+  return s;
+}
+
+// Move · any asset to any asset: two coins trade places on arcs, one over and one under, turning as they go,
+// rest a moment, and swap back
+function swap() {
+  const s = makeStage();
+  frameCam(s, 8.0, 1.9, 1.5);
+  const A = coin(s.scene), B2 = coin(s.scene); A.scale.setScalar(0.95); B2.scale.setScalar(0.95);
+  s.update = t => {
+    drift(s, t);
+    const P = 5.2, l = t % (P * 2), k = easeIO(((l % P) - 0.8) / 2.6), dir = l < P ? 1 : -1;
+    const u = dir > 0 ? k : 1 - k, y0 = 1.5 + Math.sin(t * 0.6) * 0.04;
+    const a = u * Math.PI;
+    A.position.set(-1.25 * Math.cos(a), y0 + Math.sin(a) * 0.7, Math.sin(a) * 0.5);
+    B2.position.set(1.25 * Math.cos(a), y0 - Math.sin(a) * 0.55, -Math.sin(a) * 0.5);
+    A.rotation.set(Math.PI / 2 - 0.25 + a, 0.35, 0); B2.rotation.set(Math.PI / 2 - 0.25 - a, -0.35, 0);
+  };
+  return s;
+}
+
+
 /* Extra card scenes for the Business overview's "Three clear next steps" (added by src/build.py, not on the homepage):
    same frosted glass, light and calm motion as the coin scenes. */
 // glass solid from a flat outline: extruded, with a soft rounded edge
@@ -559,9 +694,10 @@ function talk() {
 }
 
 buildEnv(P);
-const makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, verify, tiers, talk };
+const makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, verify, tiers, talk };
 // every card its own scene, no repeats (8 scenes); cards without an entry keep their own hover background
-const MAP = {"Accounts":"deposit","Crypto":"orbit","Stocks":"bars","Cards":"cards","Kai AI":"twist","Move Money":"flow",
+const MAP = {"Accounts":"pass","Wallets":"fold","Stocks & ETFs":"bundle","Card":"flip","Crypto Trading":"candles","Move":"swap",
+  "Crypto":"orbit","Stocks":"bars","Cards":"cards","Kai AI":"twist","Move Money":"flow",
   "Business accounts":"growth","Payments":"twist","Treasury":"rise"};
 const made = {};
 const stageFor = k => made[k] || (made[k] = (st => { const f = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: P.bgBase })); f.rotation.x = -Math.PI / 2; f.position.y = -0.004; st.scene.add(f); st.bgParts = [f]; st.scene.traverse(o => { if (o.geometry === cycGeo) st.bgParts.push(o); }); return st; })(makers[k]()));

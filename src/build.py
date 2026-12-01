@@ -46,8 +46,8 @@ def write_cards3d():
     mod = HOME[start:HOME.index("</script>", start)]
     extra = open(os.path.join(ROOT, "src/cards3d_extra.js"), encoding="utf-8").read()
     for old, new in [('"#grid,.bizsec"', '"#grid,.bizsec,.cards,.tiles"'),
-                     ('buildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise };',
-                      extra + '\nbuildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, verify, tiers, talk };'),
+                     ('buildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap };',
+                      extra + '\nbuildEnv(P);\nconst makers = { deposit, twist, flow, growth, orbit, cards, bars, rise, pass, fold, bundle, flip, candles, swap, verify, tiers, talk };'),
                      ('c.querySelector(".nm,.bt")', 'c.querySelector(".nm,.bt,h3")'),
                      ('document.querySelectorAll(".pc,.gpc,.bc").forEach(c => {\n  const key = MAP[',
                       'document.querySelectorAll(".pc,.gpc,.bc,[data-scene]").forEach(c => {\n  const key = c.dataset.scene || MAP[')]:
@@ -555,8 +555,8 @@ def pick_scenes(titles):
 CARDBG = '<div class="cardbg" aria-hidden="true"></div>'
 
 # Homepage card icons (read from index.html): product icons (#grid .pc) and Business icons (.bizsec .bc).
-HOME_ICONS = {m.group(2): m.group(1) for m in re.finditer(
-    r'<div class="pc"><div class="ic p2ic">(<svg.*?</svg>)</div><div class="nm">([^<]+)</div>', HOME, re.S)}
+from home_icons import HOME_PRODUCT_ICONS
+HOME_ICONS = dict(HOME_PRODUCT_ICONS)       # product icons as other pages have always shown them (see src/home_icons.py)
 HOME_ICONS.update({m.group(2): m.group(1) for m in re.finditer(
     r'<div class="bc">\s*(<svg class="p6i".*?</svg>)<div class="bt"><b>([^<]+)</b>', HOME, re.S)})
 # generated titles that are the same thing as a homepage card
@@ -580,8 +580,8 @@ def s_cards(s, level):
     scenes = [(list(it) + [None] * 5)[4] or scenes[i] for i, it in enumerate(items)]   # a card can name its own scene
     for i, it in enumerate(items):
         ic, t, d, u = (list(it) + [None] * 4)[:4]
-        FIGMA_ICONS = ("kyb", "iban", "stocks", "key", "tag", "chats", "pricing", "movemoney", "payments", "shownfirst", "everymove", "approvepay", "convertmove", "operator", "control", "fg_card", "fg_crypto", "onebalance", "approvals", "activitylog", "ownagent", "iban", "stocks")   # Figma pictograms named on purpose win over the homepage icon
-        ico = (icon(ic, "card__ico") if ic in FIGMA_ICONS else (home_icon(t, "card__ico", s.get("dark")) or icon(ic, "card__ico"))) if ic else ""
+        PICTOGRAMS = ("kyb", "iban", "stocks", "key", "tag", "chats", "pricing", "movemoney", "payments", "shownfirst", "everymove", "approvepay", "convertmove", "operator", "control", "pg_card", "pg_crypto", "onebalance", "approvals", "activitylog", "ownagent", "iban", "stocks")   # Kai pictograms named on purpose win over the homepage icon
+        ico = (icon(ic, "card__ico") if ic in PICTOGRAMS else (home_icon(t, "card__ico", s.get("dark")) or icon(ic, "card__ico"))) if ic else ""
         text = f"{ico}<h3>{esc(t)}</h3>" + (f"<p>{esc(d)}</p>" if d else "")
         sc = f' data-scene="{scenes[i]}"'
         p = BY_URL.get(u) if u else None
