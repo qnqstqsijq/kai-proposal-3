@@ -2614,13 +2614,13 @@ function outgoing() {
   return s;
 }
 
-// Treasury · reserves that grow: a stack of coins and, rising behind it, a chunky line in two steps up to an arrow
+// Treasury · reserves that grow: a stack of coins, and above it a chunky line rising in two steps up to an arrow
 function treasury() {
   const s = makeStage();
   frameCam(s, 8.6, 2.0, 1.5);
   const g = new THREE.Group(); s.scene.add(g);
   const stack = [0, 1, 2, 3].map(() => coin(s.scene)); stack.forEach(c => { s.scene.remove(c); g.add(c); c.scale.set(1.35, 1.2, 1.35); });
-  const P3 = [[-0.15, 0.75], [0.75, 1.65], [1.35, 1.25], [2.35, 2.55]].map(([x, y]) => new THREE.Vector3(x, y, -0.3));   // rising beside the stack
+  const P3 = [[-1.35, 1.6], [-0.45, 2.25], [0.2, 1.9], [1.2, 2.75]].map(([x, y]) => new THREE.Vector3(x, y, 0));   // rising above the stack, like the pictogram
   const line = new THREE.Group(); g.add(line);
   for (let i = 0; i < P3.length - 1; i++) {                            // straight chunky segments with round joints
     const A = P3[i], B = P3[i + 1], d = B.clone().sub(A), len = d.length();
@@ -2632,8 +2632,8 @@ function treasury() {
   const head = inScene(new THREE.ConeGeometry(0.42, 0.7, 36), s, line); head.position.copy(tip).addScaledVector(dir, 0.2); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   s.update = t => {
     drift(s, t);
-    g.position.y = 0.05; g.rotation.y = -0.3 + Math.sin(t * 0.3) * 0.08;
-    stack.forEach((c, i) => { settled(c, i, -0.95); c.position.y = T * 1.2 / 2 + i * (T * 1.2 + GAP) + lift(i, t, { amp: 0.1 }); });
+    g.position.y = 0.05; g.rotation.y = -0.2 + Math.sin(t * 0.3) * 0.08;
+    stack.forEach((c, i) => { settled(c, i, 0); c.position.y = T * 1.2 / 2 + i * (T * 1.2 + GAP) + lift(i, t, { amp: 0.1 }); });
     line.position.y = Math.sin(t * 0.7) * 0.08;
   };
   return s;
@@ -2674,7 +2674,7 @@ function boxPx(cam, box, W, H) {
 }
 // the six product cards: one size for all; the numbers even out what the eye reads (a pie turning or coins popping out
 // make the measured box bigger than the object itself)
-const SAME_SIZE = { pass: 1.16, fold: 0.94, bundle: 1.2, flip: 1, candles: 1, swap: 1, briefcase: 1, outgoing: 1, treasury: 1 };
+const SAME_SIZE = { pass: 1.16, fold: 0.94, bundle: 1.2, flip: 1, candles: 1, swap: 1, briefcase: 1, outgoing: 1, treasury: 0.92 };
 function gridFrame(c, W, H) {
   const cam = st.camera, L = new THREE.Vector3(0, st.look, 0), id = W + "x" + H + c.__key;
   const place = k => { cam.position.copy(_base).sub(L).multiplyScalar(k).add(L); cam.lookAt(L); cam.clearViewOffset(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
