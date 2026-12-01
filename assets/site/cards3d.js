@@ -622,7 +622,7 @@ function swap() {
 /* Section 7, Kai Business (Business accounts, Payments, Treasury): one chunky glass object each, close to its
    pictogram, in the same frosted glass and calm motion. */
 // Business accounts · a business account with room for many currencies: a chunky glass briefcase with a handle and a
-// clasp; it opens a little and two coins rise out of it, then it closes again
+// clasp, two coins floating up and down above it
 function briefcase() {
   const s = makeStage();
   frameCam(s, 8.6, 2.0, 1.55);
@@ -636,30 +636,36 @@ function briefcase() {
     drift(s, t);
     g.position.y = 1.15 + Math.sin(t * 0.6) * 0.04; g.rotation.set(0.04, -0.35 + Math.sin(t * 0.3) * 0.08, 0);
     coins.forEach((c, i) => {
-      const P = 4.2, l = ((t + i * 2.1) % P) / P, up = Math.sin(Math.min(1, l / 0.75) * Math.PI);
-      c.position.set(-0.7 + i * 1.4, 0.95 + up * (1.0 + i * 0.2), 0.1);
-      wobble(c, t, { tilt: 0.25 + up * 0.5, rate: 0.5 - i * 0.2, seed: i * 2.3 });
+      const up = 0.5 + 0.5 * Math.sin(t * 0.9 + i * 2.2);              // float up and down above the case, never touching it
+      c.position.set(-0.6 + i * 1.2, 1.85 + up * (0.4 + i * 0.12), 0.1);
+      wobble(c, t, { tilt: 0.35 + up * 0.25, rate: 0.5 - i * 0.2, seed: i * 2.3 });
     });
   };
   return s;
 }
 
-// Payments · money going out: a thick glass ring, open on one side, with a chunky arrow shooting out of its middle
-// through the gap; the arrow eases out and back again
+// Payments · money going out: a thick glass ring, open on one side; a coin leaves through the gap, again and again,
+// and a pictogram-style arrow head waits just outside it, pointing the way
 function outgoing() {
   const s = makeStage();
   frameCam(s, 8.4, 2.0, 1.55);
   const g = new THREE.Group(); s.scene.add(g);
-  const pts = []; for (let i = 0; i <= 64; i++) { const a = 0.55 + i / 64 * (Math.PI * 2 - 1.25); pts.push(new THREE.Vector3(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0)); }
+  const GAP = Math.PI / 4, HALF = 0.62, RR = 1.3;                     // the ring is open towards the top right
+  const pts = []; for (let i = 0; i <= 64; i++) { const a = GAP + HALF + i / 64 * (Math.PI * 2 - 2 * HALF); pts.push(new THREE.Vector3(Math.cos(a) * RR, Math.sin(a) * RR, 0)); }
   inScene(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.2, 28, false), s, g);
   [pts[0], pts[pts.length - 1]].forEach(p => { const cap = inScene(new THREE.SphereGeometry(0.2, 28, 18), s, g); cap.position.copy(p); });
-  const arrow = new THREE.Group(); g.add(arrow); arrow.rotation.z = Math.PI / 4;
-  const a = lineArrow(s, arrow, 2.3, 0.2, 0.5);                       // drawn like the pictograms' arrows
+  const dir = new THREE.Vector3(Math.cos(GAP), Math.sin(GAP), 0);
+  const head = chevron(s, g, 0.5, 0.2); head.position.copy(dir).multiplyScalar(RR + 1.05); head.rotation.z = GAP;   // points the way out
+  const c = coin(s.scene); s.scene.remove(c); g.add(c);
   s.update = t => {
     drift(s, t);
     g.position.y = 1.55 + Math.sin(t * 0.6) * 0.04; g.rotation.set(-0.1, -0.3 + Math.sin(t * 0.3) * 0.08, 0);
-    const out = easeIO(0.5 + 0.5 * Math.sin(t * 0.8));
-    a.position.x = 0.55 + out * 0.6;                                   // slides out along its own direction
+    const P = 3.4, l = (t % P) / P, e = easeIO(Math.min(1, l / 0.8));   // the coin travels from the middle out through the gap
+    const dist = e * (RR + 0.35), fade = l < 0.08 ? l / 0.08 : l > 0.82 ? Math.max(0, (1 - l) / 0.18) : 1;
+    c.position.copy(dir).multiplyScalar(dist);
+    c.scale.setScalar(1.0 * (0.3 + 0.7 * fade));                       // grows in at the centre, shrinks away outside
+    c.rotation.set(Math.PI / 2 - 0.55, 0, -0.5 + e * 0.9);             // tipped so its edge and face both show, turning as it goes
+    head.position.copy(dir).multiplyScalar(RR + 1.05 + Math.sin(t * 1.4) * 0.06);
   };
   return s;
 }
@@ -679,7 +685,7 @@ function treasury() {
     if (i) { const j = inScene(new THREE.SphereGeometry(0.16, 28, 18), s, line); j.position.copy(A); }
   }
   const tip = P3[P3.length - 1], dir = tip.clone().sub(P3[P3.length - 2]).normalize();
-  const head = inScene(new THREE.ConeGeometry(0.42, 0.7, 36), s, line); head.position.copy(tip).addScaledVector(dir, 0.2); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const head = chevron(s, line, 0.48, 0.16); head.position.copy(tip); head.rotation.z = Math.atan2(dir.y, dir.x);   // like the pictograms' arrow heads
   s.update = t => {
     drift(s, t);
     g.position.y = 0.05; g.rotation.y = -0.2 + Math.sin(t * 0.3) * 0.08;
